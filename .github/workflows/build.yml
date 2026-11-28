@@ -1,0 +1,44 @@
+name: Build ArabTerm APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  TERMUX_REF: v0.118.3
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch Termux source
+        run: git clone --depth 1 --branch "$TERMUX_REF" https://github.com/termux/termux-app.git termux-src
+      - name: Apply ArabTerm patches
+        run: python3 arabterm/patch.py termux-src
+      - name: Build APK
+        working-directory: termux-src
+        env:
+          TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: "0"
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Pick the APK
+        run: |
+          mkdir -p dist
+          apk=$(ls -S termux-src/app/build/outputs/apk/debug/*.apk | head -n 1)
+          echo "Using $apk"
+          cp "$apk" dist/ArabTerm.apk
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArabTerm-APK
+          path: dist/ArabTerm.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ArabTerm build ${{ github.run_number }}
+          files: dist/ArabTerm.apk

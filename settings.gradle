@@ -1,0 +1,4 @@
+// Placeholder so zip2apk.html recognises the project root.
+// The real Android build happens inside GitHub Actions (see .github/workflows/build.yml),
+// which downloads the Termux source, applies arabterm/patch.py and builds it.
+rootProject.name = 'ArabTerm'
